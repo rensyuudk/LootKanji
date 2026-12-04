@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LootKanji</string>
+    <string name="overlay_permission_granted">Izin overlay: diberikan</string>
+    <string name="overlay_permission_missing">Izin overlay: belum diberikan</string>
+    <string name="overlay_permission_required">Izin overlay diperlukan</string>
+    <string name="overlay_settings_granted">Izin overlay sudah diberikan</string>
+    <string name="open_overlay_settings">Buka Pengaturan Overlay</string>
+    <string name="start_overlay">Start Overlay</string>
+    <string name="stop_overlay">Stop Overlay</string>
+    <string name="overlay_running">Overlay aktif</string>
+    <string name="overlay_already_running">Overlay sudah berjalan</string>
+    <string name="overlay_button_text">OCR</string>
+    <string name="overlay_content_description">Tombol overlay OCR</string>
+    <string name="overlay_channel_name">Overlay Service</string>
+    <string name="overlay_channel_description">Menjalankan floating overlay</string>
+    <string name="media_projection_denied">Izin MediaProjection ditolak</string>
+    <string name="frame_not_ready">Frame layar belum siap</string>
+    <string name="selection_hint">Geser kotak, tarik sudut untuk mengubah ukuran</string>
+    <string name="capture_area">Ambil Area</string>
+    <string name="cancel">Batal</string>
+    <string name="ocr_result_title">Hasil OCR</string>
+    <string name="ocr_processing">Memproses teks…</string>
+    <string name="ocr_empty">Tidak ada teks yang terdeteksi</string>
+    <string name="ocr_failed">Gagal mengenali teks</string>
+    <string name="ocr_words_title">Kosakata</string>
+    <string name="translation_title_indonesian">Terjemahan Indonesia</string>
+    <string name="translation_title_english">Terjemahan Inggris</string>
+    <string name="translation_language_content_description">Ganti bahasa terjemahan</string>
+    <string name="translation_preparing">Menyiapkan model terjemahan…</string>
+    <string name="translation_loading">Menerjemahkan…</string>
+    <string name="translation_words_loading">Menerjemahkan kata…</string>
+    <string name="translation_unavailable">Terjemahan tidak tersedia. Periksa koneksi internet, lalu ketuk di sini untuk mencoba lagi.</string>
+    <string name="close">Tutup</string>
+</resources>
