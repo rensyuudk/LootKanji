@@ -23,3 +23,10 @@ A lightweight, native Android floating OCR overlay designed for Japanese languag
 - **JDK**: Java Development Kit 17
 - **Android SDK**: Command-line tools (`platform-tools`, `build-tools`, Android SDK Platform)
 - **Device**: Android smartphone (Android 8.0+ recommended) with USB Debugging enabled
+
+## How to Use
+
+1. **Install the App**: Download the latest `.apk` file from the [**Releases**](../../releases) page and install it on your Android device (enable *Install unknown apps* if prompted).
+2. **Grant Overlay Permission**: Open **LootKanji** and allow **Display over other apps** permission so the floating button can appear on top of your games.
+3. **Start Screen Capture**: Tap **Start** in the app and approve the **Screen Capture** permission prompt.
+4. **Scan In-Game Text**: Launch your Japanese game, tap the floating **LootKanji** icon whenever unfamiliar Kanji or dialogue appears, and view the Furigana readings along with word meanings.
