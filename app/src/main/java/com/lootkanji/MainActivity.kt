@@ -3,16 +3,15 @@ package com.lootkanji
 import android.Manifest
 import android.app.Activity
 import android.app.Activity.RESULT_OK
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Typeface
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.Button
-import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 
@@ -23,7 +22,16 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(createContentView())
+        setContentView(R.layout.activity_main)
+
+        permissionStatusView = findViewById(R.id.permissionStatus)
+        openSettingsButton = findViewById(R.id.openSettingsButton)
+        val startButton = findViewById<Button>(R.id.startButton)
+        val stopButton = findViewById<Button>(R.id.stopButton)
+
+        openSettingsButton.setOnClickListener { openOverlaySettings() }
+        startButton.setOnClickListener { startOverlayService() }
+        stopButton.setOnClickListener { stopOverlayService() }
     }
 
     override fun onResume() {
@@ -31,57 +39,8 @@ class MainActivity : Activity() {
         updatePermissionUi()
     }
 
-    private fun createContentView(): LinearLayout {
-        val padding = dp(24)
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(padding, padding, padding, padding)
-        }
-
-        val title = TextView(this).apply {
-            text = getString(R.string.app_name)
-            textSize = 26f
-            setTypeface(typeface, Typeface.BOLD)
-        }
-        content.addView(title)
-
-        permissionStatusView = TextView(this).apply {
-            textSize = 16f
-            setPadding(0, dp(12), 0, 0)
-        }
-        content.addView(permissionStatusView)
-
-        openSettingsButton = Button(this).apply {
-            text = getString(R.string.open_overlay_settings)
-            setOnClickListener { openOverlaySettings() }
-        }
-        content.addView(openSettingsButton, buttonLayoutParams())
-
-        val startButton = Button(this).apply {
-            text = getString(R.string.start_overlay)
-            setOnClickListener { startOverlayService() }
-        }
-        content.addView(startButton, buttonLayoutParams())
-
-        val stopButton = Button(this).apply {
-            text = getString(R.string.stop_overlay)
-            setOnClickListener { stopOverlayService() }
-        }
-        content.addView(stopButton, buttonLayoutParams())
-
-        return content
-    }
-
-    private fun buttonLayoutParams(): LinearLayout.LayoutParams =
-        LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply {
-            topMargin = dp(12)
-        }
-
     private fun updatePermissionUi() {
-        val granted = Settings.canDrawOverlays(this)
+        val granted = OverlayPermission.canDraw(this)
         permissionStatusView.text = getString(
             if (granted) R.string.overlay_permission_granted else R.string.overlay_permission_missing
         )
@@ -89,20 +48,22 @@ class MainActivity : Activity() {
     }
 
     private fun openOverlaySettings() {
-        if (Settings.canDrawOverlays(this)) {
+        if (OverlayPermission.canDraw(this)) {
             Toast.makeText(this, R.string.overlay_settings_granted, Toast.LENGTH_SHORT).show()
             return
         }
-        val intent = Intent(
-            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-            Uri.parse("package:$packageName")
-        )
+        val packageUri = Uri.parse("package:$packageName")
+        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, packageUri)
+        } else {
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri)
+        }
         startActivity(intent)
     }
 
     @Suppress("DEPRECATION")
     private fun startOverlayService() {
-        if (!Settings.canDrawOverlays(this)) {
+        if (!OverlayPermission.canDraw(this)) {
             Toast.makeText(this, R.string.overlay_permission_required, Toast.LENGTH_SHORT).show()
             openOverlaySettings()
             return
@@ -111,7 +72,7 @@ class MainActivity : Activity() {
             Toast.makeText(this, R.string.overlay_already_running, Toast.LENGTH_SHORT).show()
             return
         }
-        val manager = getSystemService(MediaProjectionManager::class.java)
+        val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         startActivityForResult(
             manager.createScreenCaptureIntent(),
             MEDIA_PROJECTION_REQUEST_CODE
@@ -133,7 +94,11 @@ class MainActivity : Activity() {
             putExtra(OverlayService.EXTRA_RESULT_CODE, resultCode)
             putExtra(OverlayService.EXTRA_RESULT_DATA, data)
         }
-        startForegroundService(serviceIntent)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(serviceIntent)
+        } else {
+            startService(serviceIntent)
+        }
         Toast.makeText(this, R.string.overlay_running, Toast.LENGTH_SHORT).show()
     }
 
@@ -151,8 +116,6 @@ class MainActivity : Activity() {
             )
         }
     }
-
-    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     companion object {
         private const val MEDIA_PROJECTION_REQUEST_CODE = 200

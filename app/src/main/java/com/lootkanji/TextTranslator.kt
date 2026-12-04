@@ -23,7 +23,7 @@ enum class TranslationTarget(
         if (this == INDONESIAN) ENGLISH else INDONESIAN
 }
 
-class JapaneseTranslator {
+class TextTranslator {
 
     private val locks = mutableMapOf<TranslationTarget, Mutex>()
     private val translators = mutableMapOf<TranslationTarget, Translator>()

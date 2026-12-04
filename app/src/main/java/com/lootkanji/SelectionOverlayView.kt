@@ -1,39 +1,49 @@
 package com.lootkanji
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.os.Build
+import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
 import kotlin.math.hypot
 import kotlin.math.min
 
-class SelectionOverlayView(context: Context) : View(context) {
+class SelectionOverlayView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+    defStyleAttr: Int = 0
+) : View(context, attrs, defStyleAttr) {
 
     private val framePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val dimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(170, 0, 0, 0)
+        color = color(R.color.selection_dim)
     }
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
+        color = color(R.color.selection_border)
         style = Paint.Style.STROKE
         strokeWidth = dp(3f)
     }
     private val handlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#3949AB")
+        color = color(R.color.selection_handle)
         style = Paint.Style.FILL
     }
     private val handleBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
+        color = color(R.color.selection_handle_border)
         style = Paint.Style.STROKE
         strokeWidth = dp(2f)
     }
 
     private val selection = RectF()
+    private val frameRect = RectF()
+    private val dimPath = Path().apply {
+        fillType = Path.FillType.EVEN_ODD
+    }
     private var frameBitmap: Bitmap? = null
     private var touchMode = MODE_NONE
     private var lastTouchX = 0f
@@ -49,6 +59,7 @@ class SelectionOverlayView(context: Context) : View(context) {
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         if (w <= 0 || h <= 0) return
+        frameRect.set(0f, 0f, w.toFloat(), h.toFloat())
         val selectionWidth = w * 0.6f
         val selectionHeight = h * 0.35f
         selection.set(
@@ -57,25 +68,16 @@ class SelectionOverlayView(context: Context) : View(context) {
             (w + selectionWidth) / 2f,
             (h + selectionHeight) / 2f
         )
+        rebuildDimPath()
         invalidate()
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         frameBitmap?.let { bitmap ->
-            canvas.drawBitmap(
-                bitmap,
-                null,
-                RectF(0f, 0f, width.toFloat(), height.toFloat()),
-                framePaint
-            )
+            canvas.drawBitmap(bitmap, null, frameRect, framePaint)
         }
 
-        val dimPath = Path().apply {
-            fillType = Path.FillType.EVEN_ODD
-            addRect(0f, 0f, width.toFloat(), height.toFloat(), Path.Direction.CW)
-            addRect(selection, Path.Direction.CW)
-        }
         canvas.drawPath(dimPath, dimPaint)
         canvas.drawRect(selection, borderPaint)
 
@@ -88,6 +90,7 @@ class SelectionOverlayView(context: Context) : View(context) {
         }
     }
 
+    @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
@@ -103,6 +106,7 @@ class SelectionOverlayView(context: Context) : View(context) {
                 updateSelection(event.x - lastTouchX, event.y - lastTouchY)
                 lastTouchX = event.x
                 lastTouchY = event.y
+                rebuildDimPath()
                 invalidate()
                 return true
             }
@@ -166,6 +170,20 @@ class SelectionOverlayView(context: Context) : View(context) {
             }
         }
     }
+
+    private fun rebuildDimPath() {
+        dimPath.reset()
+        dimPath.addRect(frameRect, Path.Direction.CW)
+        dimPath.addRect(selection, Path.Direction.CW)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun color(resId: Int): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            context.getColor(resId)
+        } else {
+            resources.getColor(resId)
+        }
 
     private fun dp(value: Float): Float = value * resources.displayMetrics.density
 

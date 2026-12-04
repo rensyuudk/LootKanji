@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_primary">#3949AB</color>
+    <color name="overlay_button_text">#FFFFFF</color>
+    <color name="overlay_button_stroke">#FFFFFF</color>
+    <color name="selection_dim">#AA000000</color>
+    <color name="selection_border">#FFFFFF</color>
+    <color name="selection_handle">#3949AB</color>
+    <color name="selection_handle_border">#FFFFFF</color>
+    <color name="selection_hint_background">#CC000000</color>
+    <color name="selection_controls_background">#E6000000</color>
+    <color name="result_card_background">#FFFFFF</color>
+    <color name="text_primary">#202124</color>
+    <color name="text_secondary">#5F6368</color>
+</resources>

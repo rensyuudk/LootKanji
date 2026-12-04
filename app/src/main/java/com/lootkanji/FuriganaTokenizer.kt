@@ -12,7 +12,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-class JapaneseAnalyzer {
+class FuriganaTokenizer {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val tokenizer: Deferred<Tokenizer> = scope.async { Tokenizer() }
