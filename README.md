@@ -35,4 +35,17 @@ A lightweight, native Android floating OCR overlay designed for Japanese languag
 
 - The release APK is universal and includes `armeabi-v7a`, `arm64-v8a`, `x86`, and `x86_64` native libraries.
 - Android 4.4 and older are not supported because ML Kit requires API 21.
-- If an older LootKanji build is already installed, uninstall it first when the signing key differs.
+- Download the release APK from the Releases page. Do not distribute `app-debug.apk`.
+- Release builds are signed with the dedicated key in `C:\Users\piubi\.android\lootkanji-release.jks`; the credentials are stored in the gitignored `keystore.properties`. Back up both files because future updates must use the same key.
+- Debug builds and release builds use different signing keys and cannot update each other. Uninstall the old build first when switching.
+- If Android reports `There was a problem while parsing the package`, verify the APK checksum after downloading and re-download through a browser or USB. Avoid transferring the APK through messaging apps.
+- Current release: `LootKanji-v0.1.3.apk` (`versionCode 4`)  
+  SHA-256: `9D73FE3F80E6E95440A54EBFE9ADAAE47A705FFF2C5F3643D9D305A8D148B305`
+
+## Build
+
+```powershell
+.\gradlew.bat assembleRelease
+```
+
+The signed APK is written to `app\build\outputs\apk\release\app-release.apk`.

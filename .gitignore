@@ -1,4 +1,3 @@
-@"
 *.iml
 .gradle/
 /local.properties
@@ -14,7 +13,9 @@
 *.aab
 *.dex
 *.class
-"@ | Out-File -FilePath .gitignore -Encoding utf8
 models.txt
 opencode.json
 AGENTS.md
+keystore.properties
+*.jks
+*.keystore
