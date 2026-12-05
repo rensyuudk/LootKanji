@@ -36,11 +36,19 @@ A lightweight, native Android floating OCR overlay designed for Japanese languag
 - The release APK is universal and includes `armeabi-v7a`, `arm64-v8a`, `x86`, and `x86_64` native libraries.
 - Android 4.4 and older are not supported because ML Kit requires API 21.
 - Download the release APK from the Releases page. Do not distribute `app-debug.apk`.
-- Release builds are signed with the dedicated key in `C:\Users\piubi\.android\lootkanji-release.jks`; the credentials are stored in the gitignored `keystore.properties`. Back up both files because future updates must use the same key.
-- Debug builds and release builds use different signing keys and cannot update each other. Uninstall the old build first when switching.
+- Debug and release builds are signed with the same dedicated key in `C:\Users\piubi\.android\lootkanji-release.jks`; the credentials are stored in the gitignored `keystore.properties`. Back up both files because every future update must use this exact key.
+- Updates require the same `applicationId` (`com.lootkanji`), the same signing certificate, and a strictly higher `versionCode`. Increase `versionCode` by at least 1 for every distributed build; `versionName` is display-only. Never decrease `versionCode` or change `applicationId`.
+- Version `0.1.5` (`versionCode 6`) can update installed `0.1.3` (`versionCode 4`) and `0.1.4` (`versionCode 5`) builds. Only builds made before v0.1.5 with the old debug key require a one-time uninstall.
 - If Android reports `There was a problem while parsing the package`, verify the APK checksum after downloading and re-download through a browser or USB. Avoid transferring the APK through messaging apps.
-- Current release: `LootKanji-v0.1.3.apk` (`versionCode 4`)  
-  SHA-256: `9D73FE3F80E6E95440A54EBFE9ADAAE47A705FFF2C5F3643D9D305A8D148B305`
+- If Android reports `App not installed as package appears to be invalid` even though the checksum below matches, uninstall every existing copy of LootKanji first (including other users/work profiles) and temporarily disable Play Protect scanning. If it still fails, capture the installer log:
+  ```powershell
+  adb logcat -c
+  # Try installing the APK from Downloads/Files, then:
+  adb logcat -d | findstr /i "PackageInstaller PackageManager INSTALL_ PlayProtect"
+  ```
+  An APK that installs with `adb install` but is rejected by the Package Installer is being blocked by the device installer or Play Protect, not by APK corruption.
+- Current release: `LootKanji-v0.1.5.apk` (`versionCode 6`)  
+  SHA-256: `8A30132B69621B1EEA817FB409736FF4193D2680B199E3CE1C46A3AC6C4F4BC7`
 
 ## Build
 
