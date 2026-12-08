@@ -1,7 +1,5 @@
 # LootKanji
 
-[![100% Pure Vibe Coding](https://img.shields.io/badge/100%25-Pure%20Vibe%20Coding-blueviolet)](#)
-
 A lightweight, native Android floating OCR overlay designed for Japanese language learners to look up unfamiliar Kanji readings (Furigana) and meanings directly while playing games.
 
 > **100% Pure Vibe Coding** — built entirely through an AI-assisted vibe coding workflow.
