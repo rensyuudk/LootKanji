@@ -1,6 +1,10 @@
 # LootKanji
 
+[![100% Pure Vibe Coding](https://img.shields.io/badge/100%25-Pure%20Vibe%20Coding-blueviolet)](#)
+
 A lightweight, native Android floating OCR overlay designed for Japanese language learners to look up unfamiliar Kanji readings (Furigana) and meanings directly while playing games.
+
+> **100% Pure Vibe Coding** — built entirely through an AI-assisted vibe coding workflow.
 
 ## Features
 
@@ -9,6 +13,22 @@ A lightweight, native Android floating OCR overlay designed for Japanese languag
 - **Offline Japanese OCR**: Extracts Japanese text locally with low latency powered by Google ML Kit Text Recognition (Japanese).
 - **Morphological Analysis & Furigana**: Tokenizes sentences into individual words and generates accurate Furigana readings using Kuromoji.
 - **Contextual Lookup & Translation**: Displays word-by-word readings alongside definitions and automated translations.
+
+## Changelog
+
+### v0.1.7
+
+- Fixed the OCR selection overlay ghosting/stacking that still appeared after canceling and reopening the selector quickly.
+- Screen frames are now discarded while an overlay is visible, closing, or settling so the selector can no longer capture and redisplay its own overlay.
+- Removed the floating-button debounce so deliberate quick reopen actions stay responsive.
+- Bumped the app to `versionCode 8` / `versionName 0.1.7`.
+
+### v0.1.6
+
+- Fixed the OCR selection box stacking bug caused by rapidly tapping the floating OCR button or reopening the selector immediately after canceling.
+- Added a selection-overlay state guard, click debounce, and immediate synchronous overlay cleanup.
+- Added a once-per-version **What's New** dialog in the main screen.
+- Bumped the app to `versionCode 7` / `versionName 0.1.6`.
 
 ## Tech Stack
 
@@ -38,7 +58,7 @@ A lightweight, native Android floating OCR overlay designed for Japanese languag
 - Download the release APK from the Releases page. Do not distribute `app-debug.apk`.
 - Debug and release builds are signed with the same dedicated key in `C:\Users\piubi\.android\lootkanji-release.jks`; the credentials are stored in the gitignored `keystore.properties`. Back up both files because every future update must use this exact key.
 - Updates require the same `applicationId` (`com.lootkanji`), the same signing certificate, and a strictly higher `versionCode`. Increase `versionCode` by at least 1 for every distributed build; `versionName` is display-only. Never decrease `versionCode` or change `applicationId`.
-- Version `0.1.5` (`versionCode 6`) can update installed `0.1.3` (`versionCode 4`) and `0.1.4` (`versionCode 5`) builds. Only builds made before v0.1.5 with the old debug key require a one-time uninstall.
+- Version `0.1.7` (`versionCode 8`) can update installed `0.1.6` (`versionCode 7`), `0.1.5` (`versionCode 6`), `0.1.4` (`versionCode 5`), and `0.1.3` (`versionCode 4`) builds. Only builds made before v0.1.5 with the old debug key require a one-time uninstall.
 - If Android reports `There was a problem while parsing the package`, verify the APK checksum after downloading and re-download through a browser or USB. Avoid transferring the APK through messaging apps.
 - If Android reports `App not installed as package appears to be invalid` even though the checksum below matches, uninstall every existing copy of LootKanji first (including other users/work profiles) and temporarily disable Play Protect scanning. If it still fails, capture the installer log:
   ```powershell
@@ -47,8 +67,7 @@ A lightweight, native Android floating OCR overlay designed for Japanese languag
   adb logcat -d | findstr /i "PackageInstaller PackageManager INSTALL_ PlayProtect"
   ```
   An APK that installs with `adb install` but is rejected by the Package Installer is being blocked by the device installer or Play Protect, not by APK corruption.
-- Current release: `LootKanji-v0.1.5.apk` (`versionCode 6`)  
-  SHA-256: `8A30132B69621B1EEA817FB409736FF4193D2680B199E3CE1C46A3AC6C4F4BC7`
+- Current release: `LootKanji-v0.1.7.apk` (`versionCode 8`). SHA-256: `B7423125409A3C8523FC5BF8584F692C55D1C94591BCA48097DF088999133BE2`
 
 ## Build
 

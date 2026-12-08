@@ -3,6 +3,7 @@ package com.lootkanji
 import android.Manifest
 import android.app.Activity
 import android.app.Activity.RESULT_OK
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -32,6 +33,25 @@ class MainActivity : Activity() {
         openSettingsButton.setOnClickListener { openOverlaySettings() }
         startButton.setOnClickListener { startOverlayService() }
         stopButton.setOnClickListener { stopOverlayService() }
+
+        showWhatsNewIfNeeded()
+    }
+
+    private fun showWhatsNewIfNeeded() {
+        val preferences = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+        val lastSeenVersionCode = preferences.getInt(KEY_LAST_SEEN_VERSION_CODE, 0)
+        if (lastSeenVersionCode >= BuildConfig.VERSION_CODE) return
+
+        preferences.edit()
+            .putInt(KEY_LAST_SEEN_VERSION_CODE, BuildConfig.VERSION_CODE)
+            .apply()
+
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.whats_new_title, BuildConfig.VERSION_NAME))
+            .setMessage(R.string.whats_new_message_v017)
+            .setPositiveButton(R.string.whats_new_ok, null)
+            .setCancelable(false)
+            .show()
     }
 
     override fun onResume() {
@@ -120,5 +140,7 @@ class MainActivity : Activity() {
     companion object {
         private const val MEDIA_PROJECTION_REQUEST_CODE = 200
         private const val NOTIFICATION_PERMISSION_REQUEST = 100
+        private const val PREFS_NAME = "lootkanji_preferences"
+        private const val KEY_LAST_SEEN_VERSION_CODE = "last_seen_version_code"
     }
 }

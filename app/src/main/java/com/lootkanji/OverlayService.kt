@@ -61,6 +61,7 @@ class OverlayService : Service(), OverlayViewManager.Listener {
     private var translationGeneration = 0
     private var ocrSession: OcrSession? = null
     private var preferredTranslationTarget = TranslationTarget.INDONESIAN
+    private var selectionOverlayOpening = false
 
     private var foregroundStarted = false
 
@@ -228,6 +229,8 @@ class OverlayService : Service(), OverlayViewManager.Listener {
         val image = reader.acquireLatestImage() ?: return
         try {
             if (overlayViewManager.isCropOverlayVisible ||
+                overlayViewManager.isCropOverlayClosing ||
+                overlayViewManager.isCaptureBlocked ||
                 overlayViewManager.isResultCardVisible
             ) {
                 return
@@ -275,19 +278,30 @@ class OverlayService : Service(), OverlayViewManager.Listener {
     }
 
     private fun openSelectionOverlay() {
-        if (overlayViewManager.isCropOverlayVisible) return
-        if (overlayViewManager.isResultCardVisible) {
-            overlayViewManager.closeResultCard()
-        }
-
-        val frame = latestFrameCopy()
-        if (frame == null) {
-            Toast.makeText(this, R.string.frame_not_ready, Toast.LENGTH_SHORT).show()
+        if (selectionOverlayOpening ||
+            overlayViewManager.isCropOverlayVisible ||
+            overlayViewManager.isCropOverlayClosing
+        ) {
             return
         }
 
-        if (!overlayViewManager.showCropOverlay(frame)) {
-            Toast.makeText(this, R.string.overlay_permission_required, Toast.LENGTH_SHORT).show()
+        selectionOverlayOpening = true
+        try {
+            if (overlayViewManager.isResultCardVisible) {
+                overlayViewManager.closeResultCard()
+            }
+
+            val frame = latestFrameCopy()
+            if (frame == null) {
+                Toast.makeText(this, R.string.frame_not_ready, Toast.LENGTH_SHORT).show()
+                return
+            }
+
+            if (!overlayViewManager.showCropOverlay(frame)) {
+                Toast.makeText(this, R.string.overlay_permission_required, Toast.LENGTH_SHORT).show()
+            }
+        } finally {
+            selectionOverlayOpening = false
         }
     }
 

@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.PixelFormat
 import android.os.Build
+import android.os.SystemClock
 import android.text.Spannable
 import android.text.SpannableStringBuilder
 import android.text.style.ForegroundColorSpan
@@ -74,10 +75,22 @@ class OverlayViewManager(
     private var cropBitmap: Bitmap? = null
 
     @Volatile
+    private var cropOverlayClosing = false
+
+    @Volatile
+    private var captureBlockedUntil = 0L
+
+    @Volatile
     private var resultRootView: LinearLayout? = null
 
     val isCropOverlayVisible: Boolean
         get() = cropRootView != null
+
+    val isCropOverlayClosing: Boolean
+        get() = cropOverlayClosing
+
+    val isCaptureBlocked: Boolean
+        get() = SystemClock.elapsedRealtime() < captureBlockedUntil
 
     val isResultCardVisible: Boolean
         get() = resultRootView != null
@@ -166,7 +179,7 @@ class OverlayViewManager(
     }
 
     fun showCropOverlay(bitmap: Bitmap): Boolean {
-        if (cropRootView != null) {
+        if (cropRootView != null || cropOverlayClosing) {
             bitmap.recycle()
             return true
         }
@@ -363,24 +376,32 @@ class OverlayViewManager(
 
     private fun closeCropOverlay() {
         val view = cropRootView
+        cropOverlayClosing = true
+        captureBlockedUntil = SystemClock.elapsedRealtime() + OVERLAY_CAPTURE_SETTLE_MS
         cropRootView = null
         cropSelectionView = null
-        if (view != null) {
-            try {
-                windowManager.removeView(view)
-            } catch (_: IllegalArgumentException) {
+        try {
+            if (view != null) {
+                try {
+                    windowManager.removeViewImmediate(view)
+                } catch (_: IllegalArgumentException) {
+                }
             }
+        } finally {
+            cropOverlayClosing = false
+            cropBitmap?.recycle()
+            cropBitmap = null
         }
-        cropBitmap?.recycle()
-        cropBitmap = null
     }
 
     private fun closeResultCardInternal(notify: Boolean) {
         val view = resultRootView
         resultRootView = null
         if (view != null) {
+            captureBlockedUntil =
+                SystemClock.elapsedRealtime() + OVERLAY_CAPTURE_SETTLE_MS
             try {
-                windowManager.removeView(view)
+                windowManager.removeViewImmediate(view)
             } catch (_: IllegalArgumentException) {
             }
         }
@@ -395,7 +416,7 @@ class OverlayViewManager(
         floatingParams = null
         if (view != null) {
             try {
-                windowManager.removeView(view)
+                windowManager.removeViewImmediate(view)
             } catch (_: IllegalArgumentException) {
             }
         }
@@ -414,4 +435,8 @@ class OverlayViewManager(
         value,
         context.resources.displayMetrics
     )
+
+    private companion object {
+        const val OVERLAY_CAPTURE_SETTLE_MS = 500L
+    }
 }

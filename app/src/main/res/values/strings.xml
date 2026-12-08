@@ -32,4 +32,7 @@
     <string name="translation_words_loading">Menerjemahkan kata…</string>
     <string name="translation_unavailable">Terjemahan tidak tersedia. Periksa koneksi internet, lalu ketuk di sini untuk mencoba lagi.</string>
     <string name="close">Tutup</string>
+    <string name="whats_new_title">What\'s New — v%1$s</string>
+    <string name="whats_new_message_v017">• Perbaikan bug kotak seleksi OCR yang menumpuk/ghost setelah menekan Batal lalu membuka OCR lagi dengan cepat.\n• Overlay seleksi tidak lagi ikut tertangkap ke frame layar, sehingga frame berikutnya tetap bersih.\n• Mengurangi jeda yang tidak perlu agar tombol OCR tetap responsif.\n• Dialog changelog ini muncul sekali untuk setiap versi baru.</string>
+    <string name="whats_new_ok">Mengerti</string>
 </resources>

@@ -7,13 +7,13 @@
 /app/build/
 /captures/
 .externalNativeBuild/
+/apk
 .cxx/
 *.apk
 *.ap_
 *.aab
 *.dex
 *.class
-models.txt
 opencode.json
 AGENTS.md
 keystore.properties
