@@ -2,8 +2,6 @@
 
 A lightweight, native Android floating OCR overlay designed for Japanese language learners to look up unfamiliar Kanji readings (Furigana) and meanings directly while playing games.
 
-> **100% Pure Vibe Coding** — built entirely through an AI-assisted vibe coding workflow.
-
 ## Features
 
 - **Floating Screen Overlay**: Stays accessible over any running game or app using Android `WindowManager`.
@@ -13,6 +11,14 @@ A lightweight, native Android floating OCR overlay designed for Japanese languag
 - **Contextual Lookup & Translation**: Displays word-by-word readings alongside definitions and automated translations.
 
 ## Changelog
+
+### v0.1.8
+
+- Added an in-app update checker that queries the latest GitHub Release on launch (throttled to once per 24 hours) and via a manual **Cek Update** button.
+- When a newer version is published, the app shows a dialog with the release notes and can download the APK via `DownloadManager`, verify its SHA-256 digest against the GitHub asset digest, and launch the package installer directly.
+- Handles the Android 8+ "Install unknown apps" permission flow and falls back to opening the download link in a browser if needed.
+- Bumped the app to `versionCode 9` / `versionName 0.1.8`.
+- Note: update notifications work from v0.1.8 onward; v0.1.7 and older do not contain the update checker.
 
 ### v0.1.7
 
@@ -44,7 +50,7 @@ A lightweight, native Android floating OCR overlay designed for Japanese languag
 
 ## How to Use
 
-1. **Install the App**: Download the latest `.apk` file from the [**Releases**](../../releases) page and install it on your Android device (enable *Install unknown apps* if prompted).
+1. **Install the App**: Download the latest `.apk` file from the [**Releases**](../../releases) page and install it on your Android device (enable _Install unknown apps_ if prompted).
 2. **Grant Overlay Permission**: Open **LootKanji** and allow **Display over other apps** permission so the floating button can appear on top of your games.
 3. **Start Screen Capture**: Tap **Start** in the app and approve the **Screen Capture** permission prompt.
 4. **Scan In-Game Text**: Launch your Japanese game, tap the floating **LootKanji** icon whenever unfamiliar Kanji or dialogue appears, and view the Furigana readings along with word meanings.
@@ -66,6 +72,7 @@ A lightweight, native Android floating OCR overlay designed for Japanese languag
   ```
   An APK that installs with `adb install` but is rejected by the Package Installer is being blocked by the device installer or Play Protect, not by APK corruption.
 - Current release: `LootKanji-v0.1.7.apk` (`versionCode 8`). SHA-256: `B7423125409A3C8523FC5BF8584F692C55D1C94591BCA48097DF088999133BE2`
+- Release checklist for v0.1.8+: build `assembleRelease`, upload the APK as a **published** (not draft, not prerelease) GitHub Release tagged `vX.Y.Z` with the APK asset attached (`LootKanji-vX.Y.Z.apk`). The in-app updater reads `/releases/latest`, so drafts and prereleases are ignored. Always increment `versionCode` by at least 1 for every release.
 
 ## Build
 

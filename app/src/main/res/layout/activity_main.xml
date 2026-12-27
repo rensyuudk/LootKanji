@@ -46,5 +46,12 @@
             android:layout_marginTop="@dimen/button_top_margin"
             android:text="@string/stop_overlay" />
 
+        <Button
+            android:id="@+id/checkUpdateButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/button_top_margin"
+            android:text="@string/check_update" />
+
     </LinearLayout>
 </ScrollView>
