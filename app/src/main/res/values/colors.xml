@@ -1,15 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand_primary">#3949AB</color>
+    <!-- Brand -->
+    <color name="brand_primary">#2B2D6E</color>
+    <color name="brand_primary_light">#4C5BD4</color>
+    <color name="brand_primary_soft">#EEF0FF</color>
+    <color name="accent_gold">#F2B705</color>
+    <color name="accent_gold_soft">#FFF4CC</color>
+    <color name="hero_gradient_start">#3D44A8</color>
+    <color name="hero_gradient_end">#2B2D6E</color>
+    <color name="hero_status_pill">#1FFFFFFF</color>
+
+    <!-- Semantic -->
+    <color name="success">#2E9E6B</color>
+    <color name="success_dark">#1F7A51</color>
+    <color name="success_on_dark">#8CE8BE</color>
+    <color name="success_soft">#E6F6EE</color>
+    <color name="success_stroke">#4D2E9E6B</color>
+    <color name="danger">#D9534F</color>
+    <color name="warning">#C98A00</color>
+
+    <!-- Surfaces -->
+    <color name="background">#F6F7FB</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="card_stroke">#E4E6F0</color>
+    <color name="japanese_block_background">#FFF8E7</color>
+    <color name="japanese_block_stroke">#F2E3B3</color>
+    <color name="word_chip_background">#F6F7FB</color>
+    <color name="icon_button_background">#F2F3F8</color>
+    <color name="drag_handle">#D9DCE8</color>
+
+    <!-- Text -->
+    <color name="text_primary">#1F2130</color>
+    <color name="text_secondary">#6B6F80</color>
+    <color name="text_on_primary">#FFFFFF</color>
+    <color name="text_on_primary_muted">#CCFFFFFF</color>
+    <color name="text_on_dark">#FFFFFF</color>
+
+    <!-- Overlay & selection -->
     <color name="overlay_button_text">#FFFFFF</color>
-    <color name="overlay_button_stroke">#FFFFFF</color>
-    <color name="selection_dim">#AA000000</color>
+    <color name="overlay_button_stroke">#F2B705</color>
+    <color name="overlay_button_pulse">#F2B705</color>
+    <color name="selection_dim">#99000000</color>
     <color name="selection_border">#FFFFFF</color>
-    <color name="selection_handle">#3949AB</color>
+    <color name="selection_handle">#2B2D6E</color>
     <color name="selection_handle_border">#FFFFFF</color>
     <color name="selection_hint_background">#CC000000</color>
     <color name="selection_controls_background">#E6000000</color>
     <color name="result_card_background">#FFFFFF</color>
-    <color name="text_primary">#202124</color>
-    <color name="text_secondary">#5F6368</color>
+
+    <!-- Ripple -->
+    <color name="ripple_on_primary">#33FFFFFF</color>
+    <color name="ripple_on_light">#1F2B2D6E</color>
+    <color name="ripple_on_dark">#33FFFFFF</color>
 </resources>

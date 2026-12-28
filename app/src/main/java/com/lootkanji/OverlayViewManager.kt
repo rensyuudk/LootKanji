@@ -1,5 +1,7 @@
 package com.lootkanji
 
+import android.animation.Animator
+import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
@@ -8,8 +10,6 @@ import android.os.Build
 import android.os.SystemClock
 import android.text.Spannable
 import android.text.SpannableStringBuilder
-import android.text.style.ForegroundColorSpan
-import android.text.style.RelativeSizeSpan
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -17,6 +17,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
+import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -50,7 +51,7 @@ class OverlayViewManager(
         val statusView: TextView,
         val translationView: TextView,
         val wordsLabelView: TextView,
-        val wordsView: TextView,
+        val wordsView: LinearLayout,
         val languageButton: Button
     )
 
@@ -68,6 +69,7 @@ class OverlayViewManager(
 
     private var floatingButton: View? = null
     private var floatingParams: WindowManager.LayoutParams? = null
+    private var pulseAnimators: List<Animator> = emptyList()
 
     @Volatile
     private var cropRootView: FrameLayout? = null
@@ -99,8 +101,8 @@ class OverlayViewManager(
     fun showFloatingButton(): Boolean {
         if (floatingButton != null) return true
 
-        val buttonView = inflater.inflate(R.layout.overlay_floating_button, null) as TextView
-        val size = context.resources.getDimensionPixelSize(R.dimen.overlay_button_size)
+        val buttonView = inflater.inflate(R.layout.overlay_floating_button, null)
+        val size = context.resources.getDimensionPixelSize(R.dimen.overlay_button_window_size)
         val margin = context.resources.getDimensionPixelSize(R.dimen.overlay_button_margin)
         val params = WindowManager.LayoutParams(
             size,
@@ -172,9 +174,34 @@ class OverlayViewManager(
             windowManager.addView(buttonView, params)
             floatingButton = buttonView
             floatingParams = params
+            startPulseAnimation(buttonView)
             true
         } catch (_: Exception) {
             false
+        }
+    }
+
+    private fun startPulseAnimation(buttonView: View) {
+        val pulse = buttonView.findViewById<View>(R.id.overlayPulse) ?: return
+        val duration = 1400L
+        val interpolator = AccelerateDecelerateInterpolator()
+        val scaleX = ObjectAnimator.ofFloat(pulse, View.SCALE_X, 1f, 1.25f).apply {
+            repeatCount = ObjectAnimator.INFINITE
+            repeatMode = ObjectAnimator.RESTART
+        }
+        val scaleY = ObjectAnimator.ofFloat(pulse, View.SCALE_Y, 1f, 1.25f).apply {
+            repeatCount = ObjectAnimator.INFINITE
+            repeatMode = ObjectAnimator.RESTART
+        }
+        val alpha = ObjectAnimator.ofFloat(pulse, View.ALPHA, 0.75f, 0f).apply {
+            repeatCount = ObjectAnimator.INFINITE
+            repeatMode = ObjectAnimator.RESTART
+        }
+        pulseAnimators = listOf(scaleX, scaleY, alpha)
+        pulseAnimators.forEach { animator ->
+            animator.duration = duration
+            animator.interpolator = interpolator
+            animator.start()
         }
     }
 
@@ -242,13 +269,13 @@ class OverlayViewManager(
             statusView = root.findViewById(R.id.translationStatus),
             translationView = root.findViewById(R.id.translationText),
             wordsLabelView = root.findViewById(R.id.wordsLabel),
-            wordsView = root.findViewById(R.id.wordsText),
+            wordsView = root.findViewById(R.id.wordsContainer),
             languageButton = root.findViewById(R.id.languageButton)
         )
         card.languageButton.setOnClickListener {
             listener.onTranslationLanguageClicked()
         }
-        root.findViewById<Button>(R.id.closeButton).setOnClickListener {
+        root.findViewById<View>(R.id.closeButton).setOnClickListener {
             closeResultCard()
         }
 
@@ -261,6 +288,9 @@ class OverlayViewManager(
         ).apply {
             gravity = Gravity.CENTER
         }
+        root.findViewById<View>(R.id.resultHeader)?.let { header ->
+            attachCardDrag(root, header, params)
+        }
 
         return try {
             windowManager.addView(root, params)
@@ -269,6 +299,65 @@ class OverlayViewManager(
         } catch (_: Exception) {
             resultRootView = null
             null
+        }
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun attachCardDrag(
+        root: View,
+        header: View,
+        params: WindowManager.LayoutParams
+    ) {
+        val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
+        var initialX = 0
+        var initialY = 0
+        var initialTouchX = 0f
+        var initialTouchY = 0f
+        var dragging = false
+
+        header.setOnTouchListener { _, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    initialTouchX = event.rawX
+                    initialTouchY = event.rawY
+                    dragging = false
+                    true
+                }
+
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = event.rawX - initialTouchX
+                    val dy = event.rawY - initialTouchY
+                    if (!dragging && (abs(dx) > touchSlop || abs(dy) > touchSlop)) {
+                        dragging = true
+                        val location = IntArray(2)
+                        root.getLocationOnScreen(location)
+                        params.gravity = Gravity.TOP or Gravity.START
+                        params.x = location[0]
+                        params.y = location[1]
+                        initialX = params.x
+                        initialY = params.y
+                        initialTouchX = event.rawX
+                        initialTouchY = event.rawY
+                    }
+                    if (dragging) {
+                        val metrics = context.resources.displayMetrics
+                        val width = root.width.takeIf { it > 0 } ?: params.width
+                        val height = root.height.coerceAtLeast(0)
+                        val maxX = (metrics.widthPixels - width).coerceAtLeast(0)
+                        val maxY = (metrics.heightPixels - height).coerceAtLeast(0)
+                        val moveX = (event.rawX - initialTouchX).roundToInt()
+                        val moveY = (event.rawY - initialTouchY).roundToInt()
+                        params.x = (initialX + moveX).coerceIn(0, maxX)
+                        params.y = (initialY + moveY).coerceIn(0, maxY)
+                        windowManager.updateViewLayout(root, params)
+                    }
+                    true
+                }
+
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> true
+
+                else -> false
+            }
         }
     }
 
@@ -301,42 +390,25 @@ class OverlayViewManager(
         return builder
     }
 
-    fun buildWordList(wordMeanings: List<WordMeaning>): CharSequence {
-        val builder = SpannableStringBuilder()
-        for ((index, wordMeaning) in wordMeanings.withIndex()) {
+    fun renderWordList(container: LinearLayout, wordMeanings: List<WordMeaning>) {
+        container.removeAllViews()
+        for (wordMeaning in wordMeanings) {
+            val item = inflater.inflate(R.layout.item_word, container, false)
+            val kanjiView = item.findViewById<TextView>(R.id.wordKanji)
+            val furiganaView = item.findViewById<TextView>(R.id.wordFurigana)
+            val meaningView = item.findViewById<TextView>(R.id.wordMeaning)
             val token = wordMeaning.token
-            val wordStart = builder.length
-            builder.append(token.text)
-            val wordEnd = builder.length
+            kanjiView.text = token.text
             val furigana = token.furigana
-            if (furigana != null && wordEnd > wordStart) {
-                builder.setSpan(
-                    RubySpan(furigana, sp(9f)),
-                    wordStart,
-                    wordEnd,
-                    Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
+            if (furigana.isNullOrBlank()) {
+                furiganaView.visibility = View.GONE
+            } else {
+                furiganaView.text = furigana
+                furiganaView.visibility = View.VISIBLE
             }
-            builder.append("  ")
-            val meaningStart = builder.length
-            builder.append(wordMeaning.meaning)
-            builder.setSpan(
-                RelativeSizeSpan(0.82f),
-                meaningStart,
-                builder.length,
-                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
-            )
-            builder.setSpan(
-                ForegroundColorSpan(color(R.color.text_secondary)),
-                meaningStart,
-                builder.length,
-                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
-            )
-            if (index < wordMeanings.lastIndex) {
-                builder.append("\n")
-            }
+            meaningView.text = wordMeaning.meaning
+            container.addView(item)
         }
-        return builder
     }
 
     private fun captureSelection() {
@@ -414,6 +486,8 @@ class OverlayViewManager(
         val view = floatingButton
         floatingButton = null
         floatingParams = null
+        pulseAnimators.forEach { it.cancel() }
+        pulseAnimators = emptyList()
         if (view != null) {
             try {
                 windowManager.removeViewImmediate(view)
@@ -421,14 +495,6 @@ class OverlayViewManager(
             }
         }
     }
-
-    @Suppress("DEPRECATION")
-    private fun color(resId: Int): Int =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            context.getColor(resId)
-        } else {
-            context.resources.getColor(resId)
-        }
 
     private fun sp(value: Float): Float = TypedValue.applyDimension(
         TypedValue.COMPLEX_UNIT_SP,

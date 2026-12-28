@@ -336,6 +336,10 @@ class OverlayService : Service(), OverlayViewManager.Listener {
                 return@launch
             }
 
+            serviceScope.launch(Dispatchers.IO) {
+                WordRepository.recordScan(applicationContext)
+            }
+
             val tokens = try {
                 tokenizer.analyze(text)
             } catch (error: CancellationException) {
@@ -354,6 +358,7 @@ class OverlayService : Service(), OverlayViewManager.Listener {
             card.furiganaView.visibility = View.VISIBLE
             card.statusView.visibility = View.GONE
             card.languageButton.isEnabled = true
+            card.languageButton.alpha = 1f
 
             val session = OcrSession(
                 text = text,
@@ -381,7 +386,7 @@ class OverlayService : Service(), OverlayViewManager.Listener {
         card.translationView.text = ""
         card.translationView.visibility = View.GONE
         card.wordsLabelView.visibility = View.GONE
-        card.wordsView.text = ""
+        card.wordsView.removeAllViews()
         card.wordsView.visibility = View.GONE
 
         translationJob = serviceScope.launch {
@@ -421,7 +426,14 @@ class OverlayService : Service(), OverlayViewManager.Listener {
 
                 if (!isActive || !isCurrent(session, generation)) return@launch
                 if (meanings.isNotEmpty()) {
-                    card.wordsView.text = overlayViewManager.buildWordList(meanings)
+                    if (!session.wordsRecorded) {
+                        session.wordsRecorded = true
+                        val recordedMeanings = meanings.toList()
+                        serviceScope.launch(Dispatchers.IO) {
+                            WordRepository.recordWords(applicationContext, recordedMeanings)
+                        }
+                    }
+                    overlayViewManager.renderWordList(card.wordsView, meanings)
                     card.wordsView.visibility = View.VISIBLE
                 } else {
                     card.wordsLabelView.visibility = View.GONE
@@ -550,7 +562,8 @@ class OverlayService : Service(), OverlayViewManager.Listener {
         val text: String,
         val tokens: List<FuriganaTokenizer.FuriganaToken>,
         val card: OverlayViewManager.ResultCard,
-        var target: TranslationTarget
+        var target: TranslationTarget,
+        var wordsRecorded: Boolean = false
     )
 
     companion object {

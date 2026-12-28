@@ -27,7 +27,7 @@ class SelectionOverlayView @JvmOverloads constructor(
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = color(R.color.selection_border)
         style = Paint.Style.STROKE
-        strokeWidth = dp(3f)
+        strokeWidth = dp(3.5f)
     }
     private val handlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = color(R.color.selection_handle)
@@ -36,7 +36,7 @@ class SelectionOverlayView @JvmOverloads constructor(
     private val handleBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = color(R.color.selection_handle_border)
         style = Paint.Style.STROKE
-        strokeWidth = dp(2f)
+        strokeWidth = dp(2.5f)
     }
 
     private val selection = RectF()
@@ -81,7 +81,7 @@ class SelectionOverlayView @JvmOverloads constructor(
         canvas.drawPath(dimPath, dimPaint)
         canvas.drawRect(selection, borderPaint)
 
-        val handleRadius = dp(10f)
+        val handleRadius = dp(12f)
         for (x in floatArrayOf(selection.left, selection.right)) {
             for (y in floatArrayOf(selection.top, selection.bottom)) {
                 canvas.drawCircle(x, y, handleRadius, handlePaint)

@@ -12,6 +12,15 @@ A lightweight, native Android floating OCR overlay designed for Japanese languag
 
 ## Changelog
 
+### v0.2.0
+
+- Redesigned the main screen with the "Loot & Quest" look: indigo–gold palette, a gradient hero card with the overlay permission status pill, a gold **Mulai Scan** button, and a round **Cek Update** icon button in the header.
+- Shrunk the floating overlay button to 48dp with a gold pulse ring so it blocks less of the screen.
+- Improved the OCR selection overlay: clearer gesture hints, a prominent **Ambil Area** button, and refined crop handles.
+- Polished the result card: cream Japanese text block, language chip, close button, per-word vocabulary chips (furigana above the kanji and the translation on the right), and a draggable header.
+- Added **Statistik Belajar**: Total Scan, Pengulangan, Kata Hari ini, and Kata Unik, stored locally and updated after each scan.
+- Bumped the app to `versionCode 10` / `versionName 0.2.0`.
+
 ### v0.1.8
 
 - Added an in-app update checker that queries the latest GitHub Release on launch (throttled to once per 24 hours) and via a manual **Cek Update** button.

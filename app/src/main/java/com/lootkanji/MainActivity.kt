@@ -1,6 +1,7 @@
 package com.lootkanji
 
 import android.Manifest
+import android.animation.ObjectAnimator
 import android.app.Activity
 import android.app.Activity.RESULT_OK
 import android.app.AlertDialog
@@ -15,7 +16,12 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.View
+import android.view.animation.LinearInterpolator
 import android.widget.Button
+import android.widget.ImageButton
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
@@ -24,18 +30,32 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
 
 class MainActivity : Activity() {
 
     private lateinit var permissionStatusView: TextView
+    private lateinit var permissionIconView: ImageView
     private lateinit var openSettingsButton: Button
-    private lateinit var checkUpdateButton: Button
+    private lateinit var checkUpdateButton: ImageButton
+    private lateinit var startButton: View
+    private lateinit var stopButton: Button
+    private lateinit var overlayBanner: View
+    private lateinit var statTotalScansView: TextView
+    private lateinit var statRepeatView: TextView
+    private lateinit var statTodayCountView: TextView
+    private lateinit var statTodayWordsContainer: LinearLayout
+    private lateinit var statTodayEmptyView: TextView
+    private lateinit var statUniqueCountView: TextView
+    private lateinit var statUniqueWordsContainer: LinearLayout
+    private lateinit var statUniqueEmptyView: TextView
 
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private var checkingUpdate = false
+    private var updateAnimator: ObjectAnimator? = null
     private var pendingUpdate: UpdateInfo? = null
     private var pendingInstallFile: File? = null
     private var downloadReceiverRegistered = false
@@ -56,10 +76,23 @@ class MainActivity : Activity() {
         setContentView(R.layout.activity_main)
 
         permissionStatusView = findViewById(R.id.permissionStatus)
+        permissionIconView = findViewById(R.id.permissionIcon)
         openSettingsButton = findViewById(R.id.openSettingsButton)
         checkUpdateButton = findViewById(R.id.checkUpdateButton)
-        val startButton = findViewById<Button>(R.id.startButton)
-        val stopButton = findViewById<Button>(R.id.stopButton)
+        startButton = findViewById(R.id.startButton)
+        stopButton = findViewById(R.id.stopButton)
+        overlayBanner = findViewById(R.id.overlayBanner)
+        statTotalScansView = findViewById(R.id.statTotalScans)
+        statRepeatView = findViewById(R.id.statRepeatCount)
+        statTodayCountView = findViewById(R.id.statTodayCount)
+        statTodayWordsContainer = findViewById(R.id.statTodayWordsContainer)
+        statTodayEmptyView = findViewById(R.id.statTodayEmpty)
+        statUniqueCountView = findViewById(R.id.statUniqueCount)
+        statUniqueWordsContainer = findViewById(R.id.statUniqueWordsContainer)
+        statUniqueEmptyView = findViewById(R.id.statUniqueEmpty)
+
+        findViewById<TextView>(R.id.versionText).text =
+            getString(R.string.version_footer, BuildConfig.VERSION_NAME)
 
         openSettingsButton.setOnClickListener { openOverlaySettings() }
         startButton.setOnClickListener { startOverlayService() }
@@ -83,7 +116,7 @@ class MainActivity : Activity() {
 
         AlertDialog.Builder(this)
             .setTitle(getString(R.string.whats_new_title, BuildConfig.VERSION_NAME))
-            .setMessage(R.string.whats_new_message_v018)
+            .setMessage(R.string.whats_new_message_v020)
             .setPositiveButton(R.string.whats_new_ok) { _, _ ->
                 checkForUpdates(manual = false)
             }
@@ -95,6 +128,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         updatePermissionUi()
+        updateStatsUi()
         registerDownloadReceiver()
         resumePendingUpdate()
         checkPendingDownload()
@@ -106,6 +140,8 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        updateAnimator?.cancel()
+        updateAnimator = null
         uiScope.cancel()
         super.onDestroy()
     }
@@ -115,7 +151,81 @@ class MainActivity : Activity() {
         permissionStatusView.text = getString(
             if (granted) R.string.overlay_permission_granted else R.string.overlay_permission_missing
         )
-        openSettingsButton.isEnabled = !granted
+        permissionIconView.setImageResource(
+            if (granted) R.drawable.ic_check_circle else R.drawable.ic_warning_circle
+        )
+        permissionStatusView.setTextColor(
+            ContextCompat.getColor(
+                this,
+                if (granted) R.color.success_on_dark else R.color.accent_gold
+            )
+        )
+        openSettingsButton.visibility = if (granted) View.GONE else View.VISIBLE
+
+        val running = OverlayService.isRunning
+        overlayBanner.visibility = if (running) View.VISIBLE else View.GONE
+        stopButton.visibility = if (running) View.VISIBLE else View.GONE
+        startButton.isEnabled = !running
+        startButton.alpha = if (running) 0.55f else 1f
+    }
+
+    private fun updateStatsUi() {
+        uiScope.launch {
+            val stats = withContext(Dispatchers.IO) {
+                WordRepository.loadStats(this@MainActivity)
+            }
+            if (isFinishing || isDestroyed) return@launch
+            statTotalScansView.text = stats.totalScans.toString()
+            statRepeatView.text = stats.repeats.toString()
+            statTodayCountView.text = stats.todayWords.toString()
+            statUniqueCountView.text = stats.uniqueWords.toString()
+            bindWordChips(
+                container = statTodayWordsContainer,
+                emptyView = statTodayEmptyView,
+                words = stats.todayWordTexts,
+                totalCount = stats.todayWords,
+                maxChips = 3,
+                chipLayout = R.layout.item_stat_chip
+            )
+            bindWordChips(
+                container = statUniqueWordsContainer,
+                emptyView = statUniqueEmptyView,
+                words = stats.latestWordTexts,
+                totalCount = stats.uniqueWords,
+                maxChips = 4,
+                chipLayout = R.layout.item_stat_chip_dark
+            )
+        }
+    }
+
+    private fun bindWordChips(
+        container: LinearLayout,
+        emptyView: TextView,
+        words: List<String>,
+        totalCount: Int,
+        maxChips: Int,
+        chipLayout: Int
+    ) {
+        container.removeAllViews()
+        if (words.isEmpty()) {
+            container.visibility = View.GONE
+            emptyView.visibility = View.VISIBLE
+            return
+        }
+        emptyView.visibility = View.GONE
+        container.visibility = View.VISIBLE
+        val shown = words.take(maxChips)
+        for (word in shown) {
+            val chip = layoutInflater.inflate(chipLayout, container, false) as TextView
+            chip.text = word
+            container.addView(chip)
+        }
+        val remaining = totalCount - shown.size
+        if (remaining > 0) {
+            val moreChip = layoutInflater.inflate(chipLayout, container, false) as TextView
+            moreChip.text = getString(R.string.stat_more_words, remaining)
+            container.addView(moreChip)
+        }
     }
 
     // region Update checker
@@ -126,15 +236,11 @@ class MainActivity : Activity() {
             return
         }
         checkingUpdate = true
-        if (manual) {
-            checkUpdateButton.isEnabled = false
-            checkUpdateButton.text = getString(R.string.update_checking)
-        }
+        if (manual) setUpdateChecking(true)
         uiScope.launch {
             val result = UpdateChecker.check(this@MainActivity, force = manual)
             checkingUpdate = false
-            checkUpdateButton.isEnabled = true
-            checkUpdateButton.text = getString(R.string.check_update)
+            if (manual) setUpdateChecking(false)
 
             when (result) {
                 null -> Unit
@@ -146,6 +252,23 @@ class MainActivity : Activity() {
                     Toast.makeText(this@MainActivity, R.string.update_check_failed, Toast.LENGTH_SHORT).show()
                 }
             }
+        }
+    }
+
+    private fun setUpdateChecking(checking: Boolean) {
+        checkUpdateButton.isEnabled = !checking
+        checkUpdateButton.alpha = if (checking) 0.5f else 1f
+        updateAnimator?.cancel()
+        updateAnimator = null
+        checkUpdateButton.rotation = 0f
+        if (checking) {
+            updateAnimator = ObjectAnimator.ofFloat(checkUpdateButton, View.ROTATION, 0f, 360f)
+                .apply {
+                    duration = 900L
+                    repeatCount = ObjectAnimator.INFINITE
+                    interpolator = LinearInterpolator()
+                    start()
+                }
         }
     }
 
@@ -343,10 +466,12 @@ class MainActivity : Activity() {
             startService(serviceIntent)
         }
         Toast.makeText(this, R.string.overlay_running, Toast.LENGTH_SHORT).show()
+        window.decorView.postDelayed({ updatePermissionUi() }, SERVICE_UI_SETTLE_MS)
     }
 
     private fun stopOverlayService() {
         stopService(Intent(this, OverlayService::class.java))
+        window.decorView.postDelayed({ updatePermissionUi() }, SERVICE_UI_SETTLE_MS)
     }
 
     private fun requestNotificationPermissionIfNeeded() {
@@ -363,6 +488,7 @@ class MainActivity : Activity() {
     companion object {
         private const val MEDIA_PROJECTION_REQUEST_CODE = 200
         private const val NOTIFICATION_PERMISSION_REQUEST = 100
+        private const val SERVICE_UI_SETTLE_MS = 400L
         private const val PREFS_NAME = "lootkanji_preferences"
         private const val KEY_LAST_SEEN_VERSION_CODE = "last_seen_version_code"
     }
